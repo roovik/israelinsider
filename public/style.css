@@ -564,3 +564,6 @@ body[data-route=home] .sec .grid>*{flex:0 0 calc((100% - 28px)/3);min-width:0;sc
 .sec.nob.read .grid{align-items:stretch}
 .sec.read .card.read{height:100%}
 .sec.read .card.read .bd{flex:1}
+
+/* home page Read carousel: every card the same height so no background stops short of the section line */
+.sec.nob.read .card.read{height:auto;align-self:stretch}
