@@ -544,3 +544,5 @@ body[data-route=home] .sec .grid>*{flex:0 0 calc((100% - 28px)/3);min-width:0;sc
 .rslides .card .bd{padding:8px 12px;gap:4px}
 .rslides .card h3{font-size:16px;-webkit-line-clamp:2}
 .rslides .card .tgrow,.rslides .card .share,.rslides .card .sharei,.rslides .card .mt{display:none!important}
+/* Read page: the type badge is redundant */
+.sec.read:not(.nob) .mt{display:none}
