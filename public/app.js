@@ -77,6 +77,14 @@
   var MTI = { read: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h8l2 2v10H3zM5 6h6M5 9h6M5 12h4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>', listen: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 9V8a5 5 0 0 1 10 0v1M3 9h2v4H3zM11 9h2v4h-2z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>', watch: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 5-10 5z" fill="currentColor"/></svg>', social: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H7l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>' };
   function mtBadge(t) { return '<span class="mt mt-' + esc(t) + '">' + (MTI[t] || '') + esc(TYPES[t] || t) + '</span>'; }
   function card(i) { var h = card0(i), k = h.lastIndexOf('</article>'); h = k < 0 ? h : h.slice(0, k) + itemChips(i) + h.slice(k); return h.replace(/<div class="(bd|post)">/, function (m) { return m + mtBadge(i.format); }); }
+  // Read page: lead with up to three newest items that have a picture, then plain text cards for the rest.
+  function readMix(l) {
+    var hasImg = function (i) { return i.thumbnail_url && /^https:/.test(i.thumbnail_url); };
+    var lead = l.filter(hasImg).slice(0, 3), ids = {};
+    lead.forEach(function (i) { ids[i.id] = 1; });
+    var rest = l.filter(function (i) { return !ids[i.id]; }).map(function (i) { var c = {}; for (var k in i) c[k] = i[k]; c.thumbnail_url = ''; return c; });
+    return lead.concat(rest);
+  }
   function grid(items, cls) { return items.length ? '<div class="grid ' + (cls || 'g3') + '">' + items.map(card).join('') + '</div>' : ''; }
   function section(type, items, h, d, cls, limit) {
     return '<section class="sec nob ' + type + '">' + sech(type, h, d, ['#/' + type, 'All ' + h.toLowerCase()]) + (items.length ? grid(items.slice(0, limit || 4), cls) : empty('Nothing here yet.')) + '</section>';
@@ -324,7 +332,7 @@
     tag: function () { return tagPage(CURARG); },
     topics: function () { return topicsPage(); },
     nowlej: function () { return Promise.resolve('<section class="sec" style="padding-top:26px">' + sech('', 'Israel NOWlej', 'News, views, media, the NOWlej glossary and sources') + '<p class="ex" style="max-width:62ch">Israel Insider is the opinion cousin of Israel NOWlej. For news, reference and sources, use the main sections of Israel NOWlej.</p><div class="nl">' + NL.map(function (x) { return '<a href="https://israelnowlej.com' + x[1] + '" target="_blank" rel="noopener"><b>' + x[0] + '</b><span class="ex">israelnowlej.com' + x[1] + '</span></a>'; }).join('') + '</div></section>'); },
-    read: function (q) { var sc = secParam(q); return Promise.all([items('format=read&limit=60' + q), voiceStrip('read', sc)]).then(function (a) { var l = a[0]; return '<section class="sec read" style="padding-top:26px">' + sech('read', sc ? SL[sc] : 'Read', sc ? SDESC[sc] : 'Blogs, Substack, op-eds and editorials') + (l.length ? grid(l) : empty('Nothing here yet.')) + '</section>' + a[1]; }); },
+    read: function (q) { var sc = secParam(q); return Promise.all([items('format=read&limit=60' + q), voiceStrip('read', sc)]).then(function (a) { var l = a[0]; return '<section class="sec read" style="padding-top:26px">' + sech('read', sc ? SL[sc] : 'Read', sc ? SDESC[sc] : 'Blogs, Substack, op-eds and editorials') + (l.length ? grid(readMix(l)) : empty('Nothing here yet.')) + '</section>' + a[1]; }); },
     share: function (q) {
       return Promise.all([items('limit=60'), items('format=social&limit=12' + q)]).then(function (a) {
         var mix = a[0].filter(function (i) { return i.format !== 'social'; }).slice(0, 6), posts = a[1];
