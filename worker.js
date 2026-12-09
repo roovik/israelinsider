@@ -655,7 +655,7 @@ const W = {
         for (const i of live) by[i.format] = (by[i.format] || 0) + 1;
         const dates = live.map(i => i.published_at || '').filter(Boolean).sort(), st = {};
         for (const v of voices) st[v.status || 'pending'] = (st[v.status || 'pending'] || 0) + 1;
-        const last = live.slice().sort((a, b) => (b.published_at || '').localeCompare(a.published_at || '')).slice(0, 5).map(i => ({ id: i.id, title: i.title, url: i.url, format: i.format, published_at: i.published_at, voice: names[i.voice_id] || i.voice_id }));
+        const last = live.slice().sort((a, b) => (b.published_at || '').localeCompare(a.published_at || '')).slice(0, 5).map(i => ({ id: i.id, title: i.title, url: i.url, format: i.format, published_at: i.published_at, voice_id: i.voice_id, voice: names[i.voice_id] || i.voice_id }));
         return J({ total: all.length, shown: live.length, hidden: all.length - live.length, by_format: by, oldest: dates[0] || '', newest: dates[dates.length - 1] || '', cap: MAX_ITEMS, voices: voices.length, voices_by_status: st, feeds: (await listFeeds(env)).length, last }, 200, { 'cache-control': 'no-store' });
       }
       if (p === '/api/admin/items') { const it = await getJson(env, 'items', []); return J({ items: it.slice(0, 200), total: it.length }, 200, { 'cache-control': 'no-store' }); }
