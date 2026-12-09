@@ -551,3 +551,6 @@ body[data-route=home] .sec .grid>*{flex:0 0 calc((100% - 28px)/3);min-width:0;sc
 .itempage .itemex,.itempage .itemfull p{font-size:20px;line-height:1.6;max-width:none}
 .itempage h1{font-size:34px}
 @media(max-width:700px){.itempage .itemex,.itempage .itemfull p{font-size:18px}.itempage h1{font-size:28px}}
+
+/* Read page: the type badge is redundant */
+.sec.read:not(.nob) .mt{display:none}
