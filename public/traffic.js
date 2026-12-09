@@ -28,10 +28,20 @@
   function tbl(rows, empty) {
     return rows && rows.length ? '<table>' + rows.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td class="n">' + num(r.count) + '</td></tr>'; }).join('') + '</table>' : '<p class="sm">' + esc(empty || 'Nothing to show.') + '</p>';
   }
+  function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '0%'; }
+  function who(d) {
+    var a = d.agents || {}, n = d.networks || {}, sp = a.split, out = '';
+    var tag = { bot: 'bot', preview: 'link preview', human: 'browser', other: 'other' };
+    out += '<div class="c"><h3>Human or bot? <span class="sm">(sample)</span></h3>' + (sp && a.total ? '<table>' +
+      [['Browsers, likely people', sp.human], ['Bots and crawlers', sp.bot], ['Link previews (WhatsApp, Telegram, Facebook)', sp.preview], ['Other or blank', sp.other]].map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="n">' + pct(r[1], a.total) + '</td></tr>'; }).join('') + '</table><p class="sm">' + esc(a.note || '') + '. Based on the most frequent user agents. Some bots pretend to be browsers, so the human share is an upper limit.</p>' : '<p class="sm">' + esc(a.note || 'Not available.') + '</p>') + '</div>';
+    out += '<div class="c"><h3>Top user agents</h3>' + (a.top && a.top.length ? '<table>' + a.top.map(function (r) { return '<tr><td>' + esc(r.name) + ' <span class="sm">' + esc(tag[r.kind]) + '</span></td><td class="n">' + num(r.count) + '</td></tr>'; }).join('') + '</table>' : '<p class="sm">' + esc(a.note || 'Not available.') + '</p>') + '</div>';
+    out += '<div class="c"><h3>Top networks</h3>' + (n.top && n.top.length ? '<table>' + n.top.map(function (r) { return '<tr><td>' + esc(r.name) + (r.hosting ? ' <span class="sm">hosting</span>' : '') + '</td><td class="n">' + num(r.count) + '</td></tr>'; }).join('') + '</table><p class="sm">' + pct(n.hosting, n.total) + ' of these requests come from hosting and cloud networks, which is where most bots run. ' + esc(n.note || '') + '.</p>' : '<p class="sm">' + esc(n.note || 'Not available.') + '</p>') + '</div>';
+    return out;
+  }
   function view(d) {
     if (d.error) return '<div class="msg">' + esc(d.error) + '</div>' + (d.setup ? '<div class="tip"><b>Setup, about three minutes.</b> 1) Cloudflare dashboard, My Profile, API Tokens, Create Token, Custom token. 2) Permissions: Zone, Analytics, Read and Zone, Zone, Read. 3) Zone Resources: include both israelnowlej.com and israelinsider.org. 4) Add the token to each Worker under Settings, Variables and Secrets as <code>CF_API_TOKEN</code>. Reload this page.</div>' : '');
     var P = PAL[d.site] || PAL.nowlej, t = d.totals, bots = (d.statuses || []).filter(function (x) { return /^4|^5/.test(x.name); }).reduce(function (a, x) { return a + x.count; }, 0);
-    var k = [[num(t.avgVisitors), 'Visitors per day, average'], [num(t.pageViews), 'Page views'], [num(t.requests), 'Requests, all'], [bytes(t.bytes), 'Data served'], [Math.round(t.cacheRate * 100) + '%', 'Served from cache'], [num(t.threats), 'Threats blocked'], [num(bots), 'Error responses (4xx, 5xx)']];
+    var k = [[num(t.avgVisitors), 'Visitors per day, average'], [num(t.pageViews), 'Page views, browsers only'], [num(t.requests), 'Requests, all'], [bytes(t.bytes), 'Data served'], [Math.round(t.cacheRate * 100) + '%', 'Served from cache'], [num(t.threats), 'Threats blocked'], [num(bots), 'Error responses (4xx, 5xx)']];
     return '<div class="sb" style="border-left:8px solid ' + P.b + ';background:' + P.a + '"><b>' + esc(P.name) + '</b><span>' + esc(d.domain) + '</span></div><div class="kpis">' + k.map(function (x) { return '<div class="k"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
       '<div class="c"><h3>Daily traffic, last ' + d.days + ' days</h3>' + chart(d.daily, P) + '</div>' +
       '<div class="grid"><div class="c"><h3>Top countries</h3>' + tbl(d.countries) + '</div><div class="c"><h3>Top pages</h3>' + tbl(d.paths, d.pagesNote || 'Not available.') + (d.paths && d.paths.length ? '<p class="sm">' + esc(d.pagesNote || '') + '</p>' : '') + '</div>' +

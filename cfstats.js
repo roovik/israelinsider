@@ -57,6 +57,26 @@ const RUM = (dim) => `query($c:string!,$a:Time!,$b:Time!,$h:string!){viewer{acco
   rows:rumPageloadEventsAdaptiveGroups(limit:15,filter:{datetime_geq:$a,datetime_leq:$b,requestHost:$h,bot:0},orderBy:[count_DESC]){count dimensions{${dim}}}
 }}}`;
 
+const AGENTS = `query($z:string!,$a:Time!,$b:Time!){viewer{zones(filter:{zoneTag:$z}){
+  agents:httpRequestsAdaptiveGroups(limit:60,filter:{datetime_geq:$a,datetime_leq:$b,requestSource:"eyeball"},orderBy:[count_DESC]){count dimensions{userAgent}}
+}}}`;
+const NETS = `query($z:string!,$a:Time!,$b:Time!){viewer{zones(filter:{zoneTag:$z}){
+  nets:httpRequestsAdaptiveGroups(limit:12,filter:{datetime_geq:$a,datetime_leq:$b,requestSource:"eyeball"},orderBy:[count_DESC]){count dimensions{clientAsn clientASNDescription}}
+}}}`;
+const PREVIEW = /whatsapp|telegram|facebookexternalhit|facebot|slackbot|discord|linkedinbot|twitterbot|skypeuri|vkshare|pinterest|embedly|signal|imessage|applebot-extended/i;
+const BOT = /bot|crawl|spider|slurp|scrap|fetch|curl|wget|python|go-http|java\/|okhttp|axios|node-|undici|libwww|httpclient|headless|phantom|lighthouse|monitor|uptime|pingdom|check|probe|scan|gpt|claude|anthropic|perplexity|bytespider|semrush|ahrefs|mj12|dotbot|petal|yandex|baidu|bing|google|duckduck|archive|feed|rss|reader|http-?request|postman|insomnia|zgrab|masscan|nmap/i;
+const HOSTING = /amazon|aws|google|microsoft|azure|digitalocean|hetzner|ovh|linode|akamai|oracle|alibaba|tencent|choopa|vultr|leaseweb|contabo|scaleway|cloud|hosting|datacenter|data center|colo|server|vps/i;
+export function classifyUA(rows) {
+  const split = { human: 0, bot: 0, preview: 0, other: 0 };
+  const list = (rows || []).map(r => {
+    const ua = r.name || '', n = r.count || 0;
+    const kind = !ua ? 'other' : PREVIEW.test(ua) ? 'preview' : BOT.test(ua) ? 'bot' : /^mozilla\/5\.0/i.test(ua) ? 'human' : 'other';
+    split[kind] += n;
+    return { name: ua.slice(0, 90) || '(blank)', count: n, kind };
+  });
+  return { split, list };
+}
+
 export function shapeDaily(rows) {
   const out = { daily: [], totals: { requests: 0, pageViews: 0, bytes: 0, cached: 0, threats: 0, visitors: 0 }, countries: {}, statuses: {}, browsers: {} };
   for (const g of rows || []) {
@@ -116,6 +136,27 @@ export async function traffic(env, site, daysIn) {
     };
     const [pg, rf] = await Promise.all([part(PATHS, 'paths', 'clientRequestPath', 'pagesNote', 'Top pages'), part(REFS, 'refs', 'clientRefererHost', 'refNote', 'Referrer data')]);
     res.paths = pg.rows; res.pagesNote = pg.note; res.referrers = rf.rows; res.refNote = rf.note;
+    // Who is behind the requests: user agents and networks (best effort, depends on what the plan exposes)
+    const adaptive = async (query, key) => {
+      for (const hrs of [Math.min(days, 7) * 24, 24]) {
+        try {
+          const b = new Date(), a = new Date(b.getTime() - hrs * 3600000);
+          const d4 = await gql(token, query, { z, a: a.toISOString(), b: b.toISOString() });
+          return { rows: ((((d4 || {}).viewer || {}).zones || [{}])[0][key] || []), note: hrs >= 48 ? 'Last ' + Math.round(hrs / 24) + ' days' : 'Last 24 hours' };
+        } catch (e) { }
+      }
+      return null;
+    };
+    const [ag, nt] = await Promise.all([adaptive(AGENTS, 'agents'), adaptive(NETS, 'nets')]);
+    if (ag) {
+      const c = classifyUA(ag.rows.map(x => ({ name: x.dimensions.userAgent, count: x.count })));
+      const tot = c.split.human + c.split.bot + c.split.preview + c.split.other;
+      res.agents = { note: ag.note, total: tot, split: c.split, top: c.list.slice(0, 12) };
+    } else res.agents = { note: 'User agent detail is not available on this Cloudflare plan.', total: 0, split: null, top: [] };
+    if (nt) {
+      const rows = nt.rows.map(x => ({ name: (x.dimensions.clientASNDescription || 'Unknown') + ' (AS' + x.dimensions.clientAsn + ')', count: x.count, hosting: HOSTING.test(x.dimensions.clientASNDescription || '') }));
+      res.networks = { note: nt.note, total: rows.reduce((n, r) => n + r.count, 0), hosting: rows.filter(r => r.hosting).reduce((n, r) => n + r.count, 0), top: rows.slice(0, 10) };
+    } else res.networks = { note: 'Network detail is not available on this Cloudflare plan.', total: 0, hosting: 0, top: [] };
     memo[mk] = { t: Date.now(), v: res };
     return res;
   } catch (e) {

@@ -27,3 +27,7 @@ globalThis.fetch = async (url, init) => {
 r = await traffic({ CF_API_TOKEN: 'tok' }, 'nowlej', 7);
 assert.equal(r.totals.pageViews, 4); assert.equal(r.totals.cacheRate, 0.5); assert.equal(r.paths[0].name, '/'); assert.equal(r.referrers[0].name, 'google.com'); assert.equal(r.domain, 'israelnowlej.com');
 console.log('traffic ok');
+import { classifyUA } from '../cfstats.js';
+const c = classifyUA([{ name: 'Mozilla/5.0 (Windows NT 10.0) Chrome/120', count: 10 }, { name: 'Mozilla/5.0 (compatible; Googlebot/2.1)', count: 30 }, { name: 'WhatsApp/2.23', count: 5 }, { name: 'python-requests/2.31', count: 20 }, { name: '', count: 1 }]);
+assert.deepEqual(c.split, { human: 10, bot: 50, preview: 5, other: 1 });
+console.log('classify ok');
