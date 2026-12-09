@@ -554,3 +554,7 @@ body[data-route=home] .sec .grid>*{flex:0 0 calc((100% - 28px)/3);min-width:0;sc
 
 /* Read page: the type badge is redundant */
 .sec.read:not(.nob) .mt{display:none}
+
+/* Home page Read section: text only, no type badge */
+.sec.nob.read .mt{display:none}
+.sec.nob.read .grid{align-items:flex-start}
