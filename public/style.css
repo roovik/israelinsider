@@ -536,3 +536,11 @@ body[data-route=home] .sec .grid>*{flex:0 0 calc((100% - 28px)/3);min-width:0;sc
 .rslides>.rs.on{visibility:visible;opacity:1}
 .rslides .card{border:0;border-top:0;box-shadow:none;height:100%}
 @media(prefers-reduced-motion:reduce){.rslides>.rs{transition:none}}
+
+/* compact text banners: half the earlier height */
+.rot2{margin:12px 0 18px;gap:14px}
+.rbox .rhd{padding:4px 10px}
+.rslides>.rs{height:118px;overflow:hidden}
+.rslides .card .bd{padding:8px 12px;gap:4px}
+.rslides .card h3{font-size:16px;-webkit-line-clamp:2}
+.rslides .card .tgrow,.rslides .card .share,.rslides .card .sharei,.rslides .card .mt{display:none!important}

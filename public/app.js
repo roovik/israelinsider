@@ -86,12 +86,8 @@
       list.map(function (i, n) { var h = card(i); if (withEx && i.excerpt) h = h.replace('</h3>', '</h3><p class="ex">' + esc(i.excerpt) + '</p>'); return '<div class="rs' + (n ? '' : ' on') + '">' + h + '</div>'; }).join('') + '</div></div>';
   }
   function readMix(l) {
-    var pics = l.filter(hasImg).slice(0, 6), ids = {};
-    pics.forEach(function (i) { ids[i.id] = 1; });
-    var txt = l.filter(function (i) { return !hasImg(i); }).slice(0, 6).map(noImg);
-    txt.forEach(function (i) { ids[i.id] = 1; });
-    var rest = l.filter(function (i) { return !ids[i.id]; }).map(noImg);
-    return { top: (pics.length || txt.length) ? '<div class="rot2">' + rbox(pics, false) + rbox(txt, true) + '</div>' : '', rest: rest };
+    var t = l.map(noImg);
+    return { top: t.length ? '<div class="rot2">' + rbox(t.slice(0, 6), false) + rbox(t.slice(6, 12), false) + '</div>' : '', rest: t.slice(12) };
   }
   function rshow(box, n) {
     var sl = box.querySelectorAll('.rs'), dt = box.querySelectorAll('.rd');
@@ -105,11 +101,13 @@
     rshow(box, b.classList.contains('rp') ? n - 1 : b.classList.contains('rn') ? n + 1 : +b.getAttribute('data-n'));
     box.setAttribute('data-hold', '1');
   });
+  var rtick = 0;
   setInterval(function () {
+    rtick++;
     if (document.hidden || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     var bs = document.querySelectorAll('.rbox');
-    for (var k = 0; k < bs.length; k++) { var bx = bs[k]; if (bx.matches(':hover') || bx.contains(document.activeElement) || bx.getAttribute('data-hold')) continue; rshow(bx, (+bx.getAttribute('data-rot') || 0) + 1); }
-  }, 6000);
+    for (var k = 0; k < bs.length; k++) { var bx = bs[k]; if (k % 2 !== rtick % 2 || bx.matches(':hover') || bx.contains(document.activeElement) || bx.getAttribute('data-hold')) continue; rshow(bx, (+bx.getAttribute('data-rot') || 0) + 1); }
+  }, 3000);
   function grid(items, cls) { return items.length ? '<div class="grid ' + (cls || 'g3') + '">' + items.map(card).join('') + '</div>' : ''; }
   function section(type, items, h, d, cls, limit) {
     return '<section class="sec nob ' + type + '">' + sech(type, h, d, ['#/' + type, 'All ' + h.toLowerCase()]) + (items.length ? grid(items.slice(0, limit || 4), cls) : empty('Nothing here yet.')) + '</section>';
