@@ -87,7 +87,7 @@
   }
   function readMix(l) {
     var t = l.map(noImg);
-    return { top: t.length ? '<div class="rot2">' + rbox(t.slice(0, 6), false) + rbox(t.slice(6, 12), false) + '</div>' : '', rest: t.slice(12) };
+    return { top: t.length ? '<div class="rot2">' + rbox(t.slice(0, 10), false) + rbox(t.slice(10, 20), false) + '</div>' : '', rest: t.slice(20) };
   }
   function rshow(box, n) {
     var sl = box.querySelectorAll('.rs'), dt = box.querySelectorAll('.rd');

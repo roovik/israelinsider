@@ -558,3 +558,9 @@ body[data-route=home] .sec .grid>*{flex:0 0 calc((100% - 28px)/3);min-width:0;sc
 /* Home page Read section: text only, no type badge */
 .sec.nob.read .mt{display:none}
 .sec.nob.read .grid{align-items:flex-start}
+
+/* equal height cards whatever the text length */
+.sec.read:not(.nob) .grid{align-items:stretch;grid-auto-rows:1fr}
+.sec.nob.read .grid{align-items:stretch}
+.sec.read .card.read{height:100%}
+.sec.read .card.read .bd{flex:1}
