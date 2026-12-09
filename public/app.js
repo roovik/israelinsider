@@ -80,9 +80,9 @@
   // Read page: two rotating boxes (newest with pictures, newest text only), then the rest as text cards.
   function hasImg(i) { return i.thumbnail_url && /^https:/.test(i.thumbnail_url); }
   function noImg(i) { var c = {}; for (var k in i) c[k] = i[k]; c.thumbnail_url = ''; return c; }
-  function rbox(title, list, withEx) {
+  function rbox(list, withEx) {
     if (!list.length) return '';
-    return '<div class="rbox" data-rot="0"><div class="rhd"><b>' + title + '</b><span class="rnav"><button type="button" class="rp" aria-label="Previous">&#8249;</button>' + list.map(function (x, n) { return '<button type="button" class="rd' + (n ? '' : ' on') + '" data-n="' + n + '" aria-label="Show ' + (n + 1) + '"></button>'; }).join('') + '<button type="button" class="rn" aria-label="Next">&#8250;</button></span></div><div class="rslides">' +
+    return '<div class="rbox" data-rot="0"><div class="rhd"><span class="rnav"><button type="button" class="rp" aria-label="Previous">&#8249;</button>' + list.map(function (x, n) { return '<button type="button" class="rd' + (n ? '' : ' on') + '" data-n="' + n + '" aria-label="Show ' + (n + 1) + '"></button>'; }).join('') + '<button type="button" class="rn" aria-label="Next">&#8250;</button></span></div><div class="rslides">' +
       list.map(function (i, n) { var h = card(i); if (withEx && i.excerpt) h = h.replace('</h3>', '</h3><p class="ex">' + esc(i.excerpt) + '</p>'); return '<div class="rs' + (n ? '' : ' on') + '">' + h + '</div>'; }).join('') + '</div></div>';
   }
   function readMix(l) {
@@ -91,7 +91,7 @@
     var txt = l.filter(function (i) { return !hasImg(i); }).slice(0, 6).map(noImg);
     txt.forEach(function (i) { ids[i.id] = 1; });
     var rest = l.filter(function (i) { return !ids[i.id]; }).map(noImg);
-    return { top: (pics.length || txt.length) ? '<div class="rot2">' + rbox('Newest with pictures', pics, false) + rbox('Newest text posts', txt, true) + '</div>' : '', rest: rest };
+    return { top: (pics.length || txt.length) ? '<div class="rot2">' + rbox(pics, false) + rbox(txt, true) + '</div>' : '', rest: rest };
   }
   function rshow(box, n) {
     var sl = box.querySelectorAll('.rs'), dt = box.querySelectorAll('.rd');
