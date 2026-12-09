@@ -649,6 +649,15 @@ const W = {
       }
       if (p === '/api/admin/outreach/find' && req.method === 'POST') { const b = await req.json().catch(() => ({})); return J(await contactBatch(env, b.ids, getOk, b.force === true && Array.isArray(b.ids) && b.ids.length <= 3), 200, { 'cache-control': 'no-store' }); }
       if (p === '/api/admin/feeds') return J({ feeds: await listFeeds(env) }, 200, { 'cache-control': 'no-store' });
+      if (p === '/api/admin/overview') {
+        // Counts and the five newest posts, for the admin Overview tab.
+        const all = await getJson(env, 'items', []), live = all.filter(i => !i.hidden), by = {}, names = Object.fromEntries(voices.map(v => [v.id, v.name]));
+        for (const i of live) by[i.format] = (by[i.format] || 0) + 1;
+        const dates = live.map(i => i.published_at || '').filter(Boolean).sort(), st = {};
+        for (const v of voices) st[v.status || 'pending'] = (st[v.status || 'pending'] || 0) + 1;
+        const last = live.slice().sort((a, b) => (b.published_at || '').localeCompare(a.published_at || '')).slice(0, 5).map(i => ({ id: i.id, title: i.title, url: i.url, format: i.format, published_at: i.published_at, voice: names[i.voice_id] || i.voice_id }));
+        return J({ total: all.length, shown: live.length, hidden: all.length - live.length, by_format: by, oldest: dates[0] || '', newest: dates[dates.length - 1] || '', cap: MAX_ITEMS, voices: voices.length, voices_by_status: st, feeds: (await listFeeds(env)).length, last }, 200, { 'cache-control': 'no-store' });
+      }
       if (p === '/api/admin/items') { const it = await getJson(env, 'items', []); return J({ items: it.slice(0, 200), total: it.length }, 200, { 'cache-control': 'no-store' }); }
       if (p === '/api/admin/feed/delete' && req.method === 'POST') { const b = await req.json(); const feeds = (await listFeeds(env)).filter(f => f.id !== b.id); await putJson(env, 'feeds', feeds); return J({ ok: true }, 200, { 'cache-control': 'no-store' }); }
       if (p === '/api/admin/voice/delete' && req.method === 'POST') { const b = await req.json(); await putJson(env, 'voices', voices.filter(v => v.id !== b.id)); await putJson(env, 'feeds', (await listFeeds(env)).filter(f => f.voice_id !== b.id)); await putJson(env, 'items', (await getJson(env, 'items', [])).filter(i => i.voice_id !== b.id)); return J({ ok: true }, 200, { 'cache-control': 'no-store' }); }
