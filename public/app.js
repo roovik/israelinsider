@@ -77,14 +77,39 @@
   var MTI = { read: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h8l2 2v10H3zM5 6h6M5 9h6M5 12h4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>', listen: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 9V8a5 5 0 0 1 10 0v1M3 9h2v4H3zM11 9h2v4h-2z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>', watch: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 5-10 5z" fill="currentColor"/></svg>', social: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H7l-3 3v-3H2z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>' };
   function mtBadge(t) { return '<span class="mt mt-' + esc(t) + '">' + (MTI[t] || '') + esc(TYPES[t] || t) + '</span>'; }
   function card(i) { var h = card0(i), k = h.lastIndexOf('</article>'); h = k < 0 ? h : h.slice(0, k) + itemChips(i) + h.slice(k); return h.replace(/<div class="(bd|post)">/, function (m) { return m + mtBadge(i.format); }); }
-  // Read page: lead with up to three newest items that have a picture, then plain text cards for the rest.
-  function readMix(l) {
-    var hasImg = function (i) { return i.thumbnail_url && /^https:/.test(i.thumbnail_url); };
-    var lead = l.filter(hasImg).slice(0, 3), ids = {};
-    lead.forEach(function (i) { ids[i.id] = 1; });
-    var rest = l.filter(function (i) { return !ids[i.id]; }).map(function (i) { var c = {}; for (var k in i) c[k] = i[k]; c.thumbnail_url = ''; return c; });
-    return lead.concat(rest);
+  // Read page: two rotating boxes (newest with pictures, newest text only), then the rest as text cards.
+  function hasImg(i) { return i.thumbnail_url && /^https:/.test(i.thumbnail_url); }
+  function noImg(i) { var c = {}; for (var k in i) c[k] = i[k]; c.thumbnail_url = ''; return c; }
+  function rbox(title, list, withEx) {
+    if (!list.length) return '';
+    return '<div class="rbox" data-rot="0"><div class="rhd"><b>' + title + '</b><span class="rnav"><button type="button" class="rp" aria-label="Previous">&#8249;</button>' + list.map(function (x, n) { return '<button type="button" class="rd' + (n ? '' : ' on') + '" data-n="' + n + '" aria-label="Show ' + (n + 1) + '"></button>'; }).join('') + '<button type="button" class="rn" aria-label="Next">&#8250;</button></span></div><div class="rslides">' +
+      list.map(function (i, n) { var h = card(i); if (withEx && i.excerpt) h = h.replace('</h3>', '</h3><p class="ex">' + esc(i.excerpt) + '</p>'); return '<div class="rs' + (n ? '' : ' on') + '">' + h + '</div>'; }).join('') + '</div></div>';
   }
+  function readMix(l) {
+    var pics = l.filter(hasImg).slice(0, 6), ids = {};
+    pics.forEach(function (i) { ids[i.id] = 1; });
+    var txt = l.filter(function (i) { return !hasImg(i); }).slice(0, 6).map(noImg);
+    txt.forEach(function (i) { ids[i.id] = 1; });
+    var rest = l.filter(function (i) { return !ids[i.id]; }).map(noImg);
+    return { top: (pics.length || txt.length) ? '<div class="rot2">' + rbox('Newest with pictures', pics, false) + rbox('Newest text posts', txt, true) + '</div>' : '', rest: rest };
+  }
+  function rshow(box, n) {
+    var sl = box.querySelectorAll('.rs'), dt = box.querySelectorAll('.rd');
+    if (!sl.length) return;
+    n = (n + sl.length) % sl.length; box.setAttribute('data-rot', n);
+    for (var k = 0; k < sl.length; k++) { sl[k].classList.toggle('on', k === n); if (dt[k]) dt[k].classList.toggle('on', k === n); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.rbox .rp,.rbox .rn,.rbox .rd'); if (!b) return;
+    var box = b.closest('.rbox'), n = +box.getAttribute('data-rot') || 0;
+    rshow(box, b.classList.contains('rp') ? n - 1 : b.classList.contains('rn') ? n + 1 : +b.getAttribute('data-n'));
+    box.setAttribute('data-hold', '1');
+  });
+  setInterval(function () {
+    if (document.hidden || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var bs = document.querySelectorAll('.rbox');
+    for (var k = 0; k < bs.length; k++) { var bx = bs[k]; if (bx.matches(':hover') || bx.contains(document.activeElement) || bx.getAttribute('data-hold')) continue; rshow(bx, (+bx.getAttribute('data-rot') || 0) + 1); }
+  }, 6000);
   function grid(items, cls) { return items.length ? '<div class="grid ' + (cls || 'g3') + '">' + items.map(card).join('') + '</div>' : ''; }
   function section(type, items, h, d, cls, limit) {
     return '<section class="sec nob ' + type + '">' + sech(type, h, d, ['#/' + type, 'All ' + h.toLowerCase()]) + (items.length ? grid(items.slice(0, limit || 4), cls) : empty('Nothing here yet.')) + '</section>';
@@ -332,7 +357,7 @@
     tag: function () { return tagPage(CURARG); },
     topics: function () { return topicsPage(); },
     nowlej: function () { return Promise.resolve('<section class="sec" style="padding-top:26px">' + sech('', 'Israel NOWlej', 'News, views, media, the NOWlej glossary and sources') + '<p class="ex" style="max-width:62ch">Israel Insider is the opinion cousin of Israel NOWlej. For news, reference and sources, use the main sections of Israel NOWlej.</p><div class="nl">' + NL.map(function (x) { return '<a href="https://israelnowlej.com' + x[1] + '" target="_blank" rel="noopener"><b>' + x[0] + '</b><span class="ex">israelnowlej.com' + x[1] + '</span></a>'; }).join('') + '</div></section>'); },
-    read: function (q) { var sc = secParam(q); return Promise.all([items('format=read&limit=60' + q), voiceStrip('read', sc)]).then(function (a) { var l = a[0]; return '<section class="sec read" style="padding-top:26px">' + sech('read', sc ? SL[sc] : 'Read', sc ? SDESC[sc] : 'Blogs, Substack, op-eds and editorials') + (l.length ? grid(readMix(l)) : empty('Nothing here yet.')) + '</section>' + a[1]; }); },
+    read: function (q) { var sc = secParam(q); return Promise.all([items('format=read&limit=60' + q), voiceStrip('read', sc)]).then(function (a) { var l = a[0]; return '<section class="sec read" style="padding-top:26px">' + sech('read', sc ? SL[sc] : 'Read', sc ? SDESC[sc] : 'Blogs, Substack, op-eds and editorials') + (l.length ? (function (m) { return m.top + grid(m.rest); })(readMix(l)) : empty('Nothing here yet.')) + '</section>' + a[1]; }); },
     share: function (q) {
       return Promise.all([items('limit=60'), items('format=social&limit=12' + q)]).then(function (a) {
         var mix = a[0].filter(function (i) { return i.format !== 'social'; }).slice(0, 6), posts = a[1];

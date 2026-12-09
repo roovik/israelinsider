@@ -521,3 +521,18 @@ body[data-route=home] .sec .grid>*{flex:0 0 calc((100% - 28px)/3);min-width:0;sc
 /* Read page: cards keep their own height so text-only cards leave no blank space beside tall picture cards */
 .sec.read:not(.nob) .grid{align-items:start}
 .sec.read:not(.nob){padding-top:14px!important}
+
+/* rotating boxes on the Read page */
+.rot2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:14px 0 22px;align-items:start}
+@media(max-width:700px){.rot2{grid-template-columns:minmax(0,1fr)}}
+.rbox{border:1px solid var(--line);background:var(--card);min-width:0}
+.rhd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--bluedk);font-size:14px}
+.rnav{display:flex;align-items:center;gap:6px}
+.rnav button{border:0;background:none;cursor:pointer;color:var(--orange);font-size:20px;line-height:1;padding:2px 6px}
+.rnav .rd{width:9px;height:9px;padding:0;border-radius:50%;background:var(--line)}
+.rnav .rd.on{background:var(--orange)}
+.rslides{display:grid}
+.rslides>.rs{grid-area:1/1;visibility:hidden;opacity:0;transition:opacity .4s}
+.rslides>.rs.on{visibility:visible;opacity:1}
+.rslides .card{border:0;border-top:0;box-shadow:none;height:100%}
+@media(prefers-reduced-motion:reduce){.rslides>.rs{transition:none}}
